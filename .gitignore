@@ -1,0 +1,12 @@
+# Sécurité : seuls le site et les photos préparées vont dans ce dépôt PUBLIC
+*.db
+*.sqlite*
+*.csv
+*.xlsx
+*.numbers
+*.heic
+*.HEIC
+*.env
+.env*
+originaux/
+.DS_Store
