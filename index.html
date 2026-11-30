@@ -90,7 +90,7 @@ select,input[type=search]{font:16px Barlow,sans-serif;min-height:44px;padding:8p
 <header class="band"><div class="wrap">
   <h1>Mon stock de sneakers à vendre</h1>
   <p class="sub"><b id="nb">…</b> articles disponibles, surtout du neuf. Remise en main propre Pays de Gex / Genève, envoi possible. Choisis ta pointure, sélectionne ce qui t'intéresse et envoie-moi ta liste.</p>
-  <div class="devise" id="devise" hidden><span class="seg" role="group" aria-label="Devise des prix"><button type="button" data-d="EUR" aria-pressed="true">€</button><button type="button" data-d="CHF" aria-pressed="false">CHF</button></span><small>Prix en CHF indicatifs (taux du jour, arrondi à 5 CHF)</small></div>
+  <div class="devise" id="devise" hidden><span class="seg" role="group" aria-label="Devise des prix"><button type="button" data-d="EUR" aria-pressed="true">€</button><button type="button" data-d="CHF" aria-pressed="false">CHF</button></span><small>Prix en CHF indicatifs (taux du jour)</small></div>
   <section class="sizes" aria-labelledby="t-sz">
     <h2 id="t-sz">Ta pointure (EU) ou ta taille</h2>
     <div class="grid-s" id="sizes"></div>
@@ -112,8 +112,8 @@ select,input[type=search]{font:16px Barlow,sans-serif;min-height:44px;padding:8p
   <span id="selTxt"></span>
   <span class="btns">
     <button class="ghost" type="button" id="clear">Vider</button>
-    <button type="button" id="copy">Copier pour Messenger</button>
-    <a class="wa" id="wa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a>
+    <a class="wa" id="wa" href="#" target="_blank" rel="noopener">Envoyer sur WhatsApp</a>
+    <button type="button" id="copy">Copier la liste</button>
   </span>
   <textarea id="msg" readonly aria-label="Message à envoyer"></textarea>
 </div></div>
@@ -122,7 +122,7 @@ select,input[type=search]{font:16px Barlow,sans-serif;min-height:44px;padding:8p
 // ---------- Réglages ----------
 const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vR6AhH2yK4RSkydCU5OGS3Ju7xrCC-Rklv1qAXshfHENOA3Ots5j5n7qN5GJNcF64TNNAp0TxCo9keg/pub?gid=1242669819&single=true&output=csv';
 const TAUX_SECOURS=0.9158; // taux € → CHF de secours (30/11/2026), utilisé seulement si Google n'envoie aucun prix CHF lisible
-const WHATSAPP=''; // numéro au format international sans + ni espaces, ex. 33612345678 ; vide = bouton masqué
+const WHATSAPP='33685028684'; // numéro au format international sans + ni espaces, ex. 33612345678 ; vide = bouton masqué
 
 // ---------- Outils ----------
 const $=id=>document.getElementById(id);
@@ -186,15 +186,11 @@ try{picked=new Set(JSON.parse(localStorage.getItem('ss-pick')||'[]'))}catch(e){}
 const save=()=>{try{localStorage.setItem('ss-pick',JSON.stringify([...picked]))}catch(e){}};
 const shoe='<svg viewBox="0 0 120 60" aria-hidden="true"><path fill="currentColor" d="M6 40c0-9 3-20 8-24 3-2 8-1 10 3 4 7 13 10 22 9 6 0 11-5 15-9 2-2 5-1 6 1l10 15c3 4 9 6 16 7 10 1 20 5 21 12v4H6z"/><rect x="4" y="50" width="112" height="7" rx="3" fill="currentColor" opacity=".6"/></svg>';
 const tee='<svg viewBox="0 0 120 90" aria-hidden="true"><path fill="currentColor" d="M40 6 22 12 4 30l14 14 10-8v50h64V36l10 8 14-14-18-18-18-6c-2 8-10 13-20 13S42 14 40 6z"/></svg>';
-const prixTxt=x=>{
-  if(x.prix==null)return '';
-  const autre=enCHF(x)?`${x.prix} €`:(x.chf!=null?`${x.chf} CHF`:'');
-  return `${fmt(x)}${autre?`<small>≈ ${autre}</small>`:''}`;
-};
+const prixTxt=x=>x.prix==null?'':fmt(x);
 function card(x){
   const on=picked.has(x.id);
   const cls=x.etat==='Neuf'?'neuf':(x.etat||'').startsWith('Neuf')?'defaut':'';
-  const tags=[x.etat&&`<span class="tag ${cls}">${esc(x.etat)}</span>`,x.us&&`<span class="tag">US ${esc(x.us)}</span>`,x.confirmer&&`<span class="tag warn">État à confirmer</span>`].filter(Boolean).join('');
+  const tags=[x.etat&&`<span class="tag ${cls}">${esc(x.etat)}</span>`,x.us&&`<span class="tag">US ${esc(x.us)}</span>`].filter(Boolean).join('');
   const def=x.defaut?`<p class="def"><b>Défaut :</b> ${esc(x.defaut)}</p>`:'';
   const size=`<span class="big"><small>${x.vet?'Taille':'EU'}</small>${esc(x.taille||'?')}</span>`;
   const img=PHOTOS.has(x.id)?`<img src="photos/${esc(x.id)}.jpg" alt="${esc(x.marque+' '+x.modele)}" loading="lazy" decoding="async">`:(x.vet?tee:shoe);
@@ -218,9 +214,10 @@ function sel(){
   const unite=items.length&&items.every(enCHF)?'CHF':'€';
   const totTxt=unite==='CHF'?`${tot} CHF`:`${items.reduce((a,x)=>a+(x.prix||0),0)} €`;
   $('selTxt').textContent=`${items.length} article${items.length>1?'s':''} sélectionné${items.length>1?'s':''} · ${totTxt}`;
-  const msg='Salut ! Je suis intéressé(e) par :\n'+items.map(x=>`- ${x.id} : ${x.marque} ${x.modele}, ${x.vet?'taille':'EU'} ${x.taille||'?'}, ${x.prix!=null?fmt(x):'prix sur demande'}`).join('\n')+'\nC\'est toujours dispo ?';
+  const msg='Bonjour, je suis intéressé(e) par :\n'+items.map(x=>`- ${x.id} : ${x.marque} ${x.modele}, ${x.vet?'taille':'pointure EU'} ${x.taille||'?'}, ${x.prix!=null?fmt(x):'prix sur demande'}`).join('\n')+`\nTotal : ${totTxt}\nEst-ce toujours disponible ?`;
   $('msg').value=msg;
-  if(WHATSAPP){$('wa').hidden=false;$('wa').href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(msg)}
+  $('wa').href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(msg);
+  $('copy').textContent='Copier la liste';
 }
 function init(){
   // on ne garde dans la sélection que des articles encore en vente
@@ -248,7 +245,7 @@ $('cards').addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b)
 ['q','cat','brand','max','sort'].forEach(k=>$(k).addEventListener('input',e=>{st[k]=e.target.value;render()}));
 $('reset').addEventListener('click',()=>{st={sizes:new Set(),q:'',cat:'',brand:'',max:'',sort:'pa'};['q','cat','brand','max'].forEach(k=>$(k).value='');$('sort').value='pa';render()});
 $('clear').addEventListener('click',()=>{picked.clear();save();render()});
-$('copy').addEventListener('click',async()=>{const m=$('msg');try{await navigator.clipboard.writeText(m.value);$('copy').textContent='Copié ! Colle-le dans Messenger';}catch(e){m.style.display='block';m.select();$('copy').textContent='Copie le texte ci-dessous';}});
+$('copy').addEventListener('click',async()=>{const m=$('msg');try{await navigator.clipboard.writeText(m.value);$('copy').textContent='Liste copiée !';}catch(e){m.style.display='block';m.select();$('copy').textContent='Copie le texte ci-dessous';}});
 charger().then(d=>{S=d;init()}).catch(()=>{$('res').textContent='';$('cards').innerHTML='<div class="empty">Le stock n\'a pas pu se charger. Réessaie dans un instant ou écris-moi directement.</div>'});
 }
 </script>
