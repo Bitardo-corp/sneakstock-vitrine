@@ -47,6 +47,7 @@ select,input[type=search]{font:16px Barlow,sans-serif;min-height:44px;padding:8p
 .pic img{width:100%;height:auto;display:block}
 .pic svg{width:58%;height:auto;color:var(--line)}
 .pic .ref{position:absolute;left:10px;top:10px;font:700 13px "Barlow Condensed",sans-serif;color:var(--mute);background:var(--card);padding:1px 7px;border-radius:6px;opacity:.9}
+.pic .illu{position:absolute;right:10px;top:10px;font:600 12px Barlow,sans-serif;color:var(--mute);background:var(--card);padding:2px 8px;border-radius:6px;opacity:.92}
 .pic .big{position:absolute;right:10px;bottom:8px;font:800 30px/1 "Barlow Condensed",sans-serif;background:var(--card);padding:4px 8px;border-radius:8px;opacity:.95}
 .pic .big small{font-size:13px;color:var(--mute);margin-right:3px}
 .pic .resv{position:absolute;left:10px;bottom:10px;background:var(--acc);color:#fff;font:700 14px "Barlow Condensed",sans-serif;letter-spacing:.04em;padding:3px 9px;border-radius:6px;text-transform:uppercase}
@@ -151,9 +152,10 @@ function completerCHF(L){
 }
 
 // ---------- Données ----------
-let S=[],PHOTOS=new Set();
+let S=[],PHOTOS=new Set(),ILLUS=new Set();
 async function charger(){
   try{const r=await fetch('photos.json',{cache:'no-cache'});if(r.ok)PHOTOS=new Set(await r.json())}catch(e){}
+  try{const r=await fetch('illustrations-photos.json',{cache:'no-cache'});if(r.ok)ILLUS=new Set(await r.json())}catch(e){}
   try{
     let rows,h;
     for(let essai=1;essai<=3;essai++){   // Google renvoie parfois « Chargement en cours… » à la place des prix CHF
@@ -195,7 +197,7 @@ function card(x){
   const size=`<span class="big"><small>${x.vet?'Taille':'EU'}</small>${esc(x.taille||'?')}</span>`;
   const img=PHOTOS.has(x.id)?`<img src="photos/${esc(x.id)}.jpg" alt="${esc(x.marque+' '+x.modele)}" loading="lazy" decoding="async">`:(x.vet?tee:shoe);
   const price=x.prix!=null?`<span class="price">${prixTxt(x)}</span>`:`<span class="price ask">Prix sur demande</span>`;
-  return `<article class="card${x.reserve?' res':''}"><div class="pic${PHOTOS.has(x.id)?' photo':''}">${img}<span class="ref">${esc(x.id)}</span>${x.reserve?'<span class="resv">Réservé</span>':''}${size}</div><div class="body"><span class="brand">${esc(x.marque)}</span><h3 class="model">${esc(x.modele)}</h3><span class="col">${esc(x.coloris)}</span><div class="tags">${tags}</div>${def}<div class="foot">${price}<button type="button" class="pick" data-id="${esc(x.id)}" aria-pressed="${on}">${on?'Sélectionné':'Je veux'}</button></div></div></article>`;
+  return `<article class="card${x.reserve?' res':''}"><div class="pic${PHOTOS.has(x.id)?' photo':''}">${img}<span class="ref">${esc(x.id)}</span>${PHOTOS.has(x.id)&&ILLUS.has(x.id)?'<span class="illu">Photo d\'illustration</span>':''}${x.reserve?'<span class="resv">Réservé</span>':''}${size}</div><div class="body"><span class="brand">${esc(x.marque)}</span><h3 class="model">${esc(x.modele)}</h3><span class="col">${esc(x.coloris)}</span><div class="tags">${tags}</div>${def}<div class="foot">${price}<button type="button" class="pick" data-id="${esc(x.id)}" aria-pressed="${on}">${on?'Sélectionné':'Je veux'}</button></div></div></article>`;
 }
 function render(){
   const q=st.q.toLowerCase();
